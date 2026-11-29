@@ -1,171 +1,179 @@
-# Layout do relatório — comparação de 5 modelos na PETR4
+# Layout do relatório: GRU, FinGAT e HDFM na previsão da PETR4
 
-> **RASCUNHO para revisão (2026-11-18).** Organização das seções do relatório (formato de artigo) e o que cada uma explica. Base: [`condicoes-do-estudo.md`](condicoes-do-estudo.md) e [`guia-implementacao-projeto.md`](guia-implementacao-projeto.md). Cada seção tem uma linha de **Insumos**: o que já existe e de onde vem, ou o que ainda falta. As lacunas estão juntas no fim (§ "O que falta para escrever"). A apresentação de 10 minutos não está aqui; tem guia próprio depois dos resultados.
+> **RASCUNHO para revisão (2026-11-29).** O relatório segue o fluxo da [apresentação](https://claude.ai/artifact/WTACu6BfCN8NTRrw2nyYwo), slide a slide, e conta só o que foi apresentado. Cada seção indica de que slides vem, o que diz e de onde saem os números. O que foi analisado, mas não entrou na apresentação, está listado no fim (§ "O que fica de fora") e não entra no relatório.
 
-**Título provisório:** _O que os extras acrescentam a uma GRU? Uma comparação controlada de FinGAT e HDFM na previsão diária da PETR4_
+**Título:** _GRU, FinGAT e HDFM na previsão da PETR4: a arquitetura dos artigos melhora uma GRU básica?_
+**Autor:** Arthur Lima Silva (Mestrado, PPGIA/UFRPE). Disciplina de Redes Neurais, 2026.2.
+
+**Formato:** o do template em [`latex/`](../latex/main.tex), com o preâmbulo dele sem mudança. O documento usa A4, Times 12 pt, margens de 2,54 cm e as seções no padrão "1. Título". O bloco de identificação traz título, autor, afiliação e e-mail. O Resumo e o Abstract vêm em itálico, recuados. A bibliografia usa biblatex com o estilo autor-data em maiúsculas. Depois da Conclusão vem a "Declaração do uso de IA", sem número. O relatório fica em `redes_neurais_2026_2/relatorio/`, com `main.tex`, `referencias.bib` e `figuras/`, e compila com `latexmk -pdf main.tex`. A pasta `latex/` é só referência local: está no `.gitignore` e não sobe para o GitHub.
+
+**Identificação:** Arthur Lima Silva, Departamento de Estatística e Informática, Universidade Federal Rural de Pernambuco (UFRPE), Pernambuco, Brasil. E-mail: `arthur.limas@ufrpe.br`.
 
 ---
 
-## Resumo
+## 0. Resumo e Abstract
 
-Um parágrafo com o problema, o método e os números principais. O problema: artigos recentes de previsão de ações propõem extras sobre redes recorrentes (grafos de ações, decomposição do sinal) e relatam ganhos, mas cada um com seus dados, sua divisão e sua configuração de rede, o que impede saber de onde vem o ganho. O método: os dois artigos são reimplementados sobre **a mesma GRU**, escolhida antes por um estudo próprio, e comparados com ela e com a referência ingênua na PETR4, no mesmo período de teste, com 5 sementes.
+Um parágrafo de 10 a 20 linhas, como pede o template. O Abstract é a tradução em inglês. O conteúdo do parágrafo:
 
-Os resultados entram em uma ou duas frases: o ganho (ou a falta de ganho) de cada modelo sobre a GRU e sobre o ingênuo, o tamanho do vazamento temporal do HDFM como publicado, e a constatação, se se confirmar, de que nenhum modelo distingue a direção do preço do acaso no período de teste. Fecha com a contribuição: o protocolo de comparação e a correção causal do HDFM.
+- **A pergunta:** o que as arquiteturas de dois artigos (FinGAT e HDFM) acrescentam a uma GRU básica?
+- **Como foi feito:** os modelos usam a mesma GRU, os mesmos dados, a mesma divisão e a mesma régua.
+- **O resultado:** no teste, nenhum modelo supera a referência ingênua "amanhã = hoje".
+- **O passo seguinte:** nem mais treino nem mais dados fizeram a GRU aprender. Com preço e volume dos últimos 120 dias, não há sinal útil para o dia seguinte.
 
-- **Insumos:** números da Etapa 7. O resto está pronto.
+- **Fonte:** slides 1, 2, 8, 9 e 10.
 
-## 1. Introdução
+## 1. Ideia central
 
-Contextualiza a previsão de preços de ações com redes neurais e a escolha da GRU (Cho et al., 2014) como base: arquitetura recorrente mais simples que a LSTM, e a que os dois artigos usam. Apresenta o problema que motiva o estudo: nos artigos, o ganho atribuído aos extras se mistura com diferenças de dados, divisão, normalização e tamanho da rede, e a avaliação costuma usar só métricas de preço, em que a referência "amanhã = hoje" já é difícil de bater.
+Apresenta a pergunta do trabalho: os artigos propõem arquiteturas sofisticadas em volta de uma GRU, e quanto disso se paga? Para isolar o efeito da arquitetura, o estudo trava todo o resto. Os três pontos do slide viram três parágrafos curtos:
 
-Fecha com os objetivos e as contribuições: (i) uma GRU escolhida por estudo próprio (108 combinações de entrada, janela e arquitetura) e usada como bloco comum; (ii) a reimplementação do FinGAT em duas leituras, o código dos autores e o texto do artigo, que divergem; (iii) a reimplementação do HDFM com decomposição causal, e a medida do vazamento da versão publicada; (iv) a comparação dos cinco modelos com o mesmo protocolo. Termina com a organização do texto e um parágrafo curto sobre o escopo: o enunciado pede 4 arquiteturas de 3 artigos, e o estudo entrega 5 modelos de 2 artigos, porque o terceiro (TEGRU) depende de notícias que não existem para a PETR4.
+- **A mesma GRU em todos:** 1 camada de 128 unidades. Muda só o que cada artigo põe em volta dela.
+- **Os mesmos dados:** PETR4 diária, 1.248 pregões (nov/2021 a nov/2026). A divisão é por data, com 80 % para treino, 10 % para validação e 10 % para teste, e a janela é de 120 dias.
+- **A mesma régua:** 5 sementes por modelo e até 100 épocas, com a época escolhida pela validação. Todos são comparados com o ingênuo "amanhã = hoje".
 
-- **Insumos:** prontos (guia §1, escopo revisto; Etapa 5 removida; `resultados-2b.md`).
+- **Fonte:** slide 2 e as notas dele.
 
-## 2. Fundamentação teórica
+## 2. Modelos utilizados
 
-Explica os componentes que os modelos combinam, na medida necessária para ler a metodologia: a célula GRU (portas de atualização e de reinício); atenção sobre passos de tempo; redes de atenção em grafos (GAT), incluindo o que é um grafo completo intra-setor e o papel do laço próprio; e a decomposição de sinais (EMD, CEEMDAN, VMD) junto com a entropia amostral, que o HDFM usa para agrupar as componentes.
+### 2.1. Visão geral
 
-Um segundo parágrafo trata de dois conceitos de avaliação que sustentam as decisões do estudo: o **vazamento temporal** (informação do futuro usada para treinar ou para montar a entrada, como numa decomposição feita sobre a série inteira) e a **normalização fora da faixa** (uma rede com saída limitada não extrapola um nível de preço que nunca viu, o que motiva a normalização por janela da D-20).
+A tabela do slide 3 tem cinco linhas: a GRU, as duas versões do FinGAT e as duas do HDFM. As colunas são o artigo de origem, o que o modelo acrescenta à GRU e o número de parâmetros. Uma frase explica a diferença de tarefa: GRU e HDFM preveem o preço do dia seguinte, enquanto o FinGAT prevê alta ou baixa de 48 ações da B3 e por isso só entra na comparação de direção.
 
-- **Insumos:** prontos em conteúdo; faltam as referências primárias de GAT, CEEMDAN, VMD e entropia amostral (lista no fim).
+É aqui que entram os **trabalhos relacionados**: cada artigo é citado ao apresentar o modelo que vem dele (Cho et al., 2014; Hsu et al., 2023; Li et al., 2024; Haryono et al., 2023).
 
-## 3. Trabalhos relacionados
+- **Fonte:** slide 3.
 
-Apresenta os dois artigos reproduzidos: o **FinGAT** (Hsu et al., 2023), que modela as relações entre ações do mesmo setor e entre setores com GAT sobre GRUs atentivas semanais e é treinado para ranquear ações; e o **HDFM** (Li et al., 2024), que decompõe o preço em subséries e treina uma GRU por subsérie. Para cada um: o que propõe, como avalia, e o ponto crítico já levantado no seminário (o FinGAT não ganha em direção; o HDFM não mede direção e, como publicado, decompõe a série inteira).
+### 2.2. Por que duas versões do FinGAT
 
-Um parágrafo final situa o que ficou de fora e por quê: o TEGRU (Haryono et al., 2023), cuja contribuição é o sentimento de notícias; e, se couber, trabalhos sobre a avaliação de modelos financeiros (por exemplo, o FinTSB) que apoiam a crítica de protocolo feita aqui.
+O código que os autores publicaram não é o modelo descrito no artigo. Uma tabela mostra os cinco pontos em que os dois divergem:
 
-- **Insumos:** prontos (`selecao-artigos-seminario.md`, `rastreabilidade-artigos-seminario.md`, `plano-apresentacao.md`).
+| Ponto               | Código dos autores            | Texto do artigo               |
+| ------------------- | ----------------------------- | ----------------------------- |
+| Perda               | MAE + BCE + ranking           | ranking + BCE (δ = 0,01) + L2 |
+| Longo prazo         | só atenção sobre as semanas   | GRU com atenção               |
+| Taxa de aprendizado | 0,05, fora da busca do artigo | 0,001                         |
+| Passo de treino     | 1 dia por passo               | lote de 128 dias              |
+| Atenção no grafo    | a ação atende a si mesma      | só às outras ações            |
 
-## 4. Metodologia
+Como não dá para saber qual das duas os autores usaram nos resultados, as duas viraram modelos. O que elas têm em comum: as 48 ações da B3 (8 setores × 6), a GAT escrita à mão no lugar do PyTorch Geometric e a padronização feita só com os dados do treino. O código original padroniza com a série inteira, e isso vaza o teste.
 
-### 4.1. Dados e tarefa
+- **Fonte:** slide 4 e as notas dele.
 
-Descreve o snapshot: PETR4, fechamento ajustado, 1.248 pregões de 2021-11-16 a 2026-11-13, baixados uma vez do Yahoo Finance e lidos sempre do disco, com sha256 conferido. A tarefa: com os 120 pregões até `t`, prever `t+1`. A divisão cronológica 80/10/10 pelo dia-alvo, com as datas de validação e de teste, iguais para todos os modelos. Para o FinGAT, o universo de 48 ações da B3 (8 setores × 6) e o critério de seleção.
+### 2.3. Por que duas versões do HDFM
 
-Um parágrafo sobre o achado da Etapa 0 que condiciona tudo: no fechamento ajustado, a validação e o teste estão acima de toda a faixa de preços do treino (7,72 a ~32 no treino; até ~60 no teste), o que leva à normalização por janela e explica a falha da normalização literal do HDFM.
+O HDFM decompõe o preço em 12 subséries (CEEMDAN, entropia amostral, K-means e VMD), prevê cada uma com uma GRU e soma as previsões. A normalização do artigo é um min-max por subsérie (Eq. 20), e ela falha na PETR4. Ajustado no treino, que vai de R$ 7,72 a ~32, o min-max não cobre a validação (até ~47) nem o teste (até 59,68), e uma GRU não extrapola o nível.
 
-- **Insumos:** prontos (`condicoes-do-estudo.md` §2; guia, Etapa 0 e D-20).
+- **A:** min-max, a leitura literal do artigo.
+- **B:** diferença por janela, a mesma ideia da GRU, adaptada às subséries.
 
-### 4.2. Protocolo de avaliação
+As duas usam a decomposição **causal**, em que cada dia só vê o próprio passado.
 
-Reúne as regras que tornam a comparação justa: nenhuma estatística de validação ou de teste em nenhuma normalização; o teste não escolhe nada (janela, arquitetura e checkpoint saem da validação); no máximo 100 épocas em todos, com o checkpoint de menor perda de validação; 5 sementes por configuração; mesmos dias de teste e mesmo rótulo de alta para todos.
+- **Fonte:** slide 5 e as notas dele.
 
-O segundo parágrafo define as métricas: RMSE, MAE, MAPE e R² sobre o preço reconstruído (GRU e HDFM); acurácia de direção para todos, com a regra de cada tipo de modelo; a referência ingênua; o intervalo de Wilson de 95 % na acurácia de direção (Wilson, 1927; Brown, Cai e DasGupta, 2001) e média ± desvio entre sementes. Explica por que o FinGAT entra só em direção (o retorno dele é treinado por ranking, sem escala).
+### 2.4. Por que não o TEGRU
 
-- **Insumos:** prontos (`condicoes-do-estudo.md` §4 a §6).
+O terceiro artigo (Haryono et al., 2023) combina um encoder Transformer com uma GRU, alimentados por um indicador de sentimento de notícias indonésias (IndoBERT com aprendizado ativo). Não há fonte de notícias para a PETR4. Sem ela, sobraria só uma arquitetura quase sem hiperparâmetros informados, e a contribuição principal do artigo não seria avaliada. No lugar dele entraram as duas versões de FinGAT e de HDFM: 5 modelos de 2 artigos, em vez de 4 de 3. O TEGRU continua citado como fonte de duas métricas: a acurácia de direção para quem prevê preço e o AcMAPE.
 
-### 4.3. A GRU compartilhada
+- **Fonte:** slide 6 e as notas dele.
 
-Descreve o estudo da Etapa 2: 2 entradas (fechamento ou OHLCV) × 6 janelas (5 a 200) × 9 arquiteturas (1 a 3 camadas, 16 a 128 unidades), 3 sementes, 100 épocas, mesmos dias-alvo para todas as janelas (D-17). Apresenta a escolha (OHLCV, janela 120, 1 camada de 128) e o critério (menor RMSE de validação).
+## 3. Escolha da GRU principal
 
-Deixa explícito que o estudo **seguiu o mesmo protocolo da comparação final** (§4.2): a mesma divisão 80/10/10, a escolha feita só na validação (os mesmos 125 dias), o teste intocado, no máximo 100 épocas com o checkpoint de menor perda de validação. Só duas coisas diferem, e o texto diz por quê: (i) 3 sementes em vez de 5, porque eram 324 execuções; (ii) todas as janelas treinam a partir do mesmo dia-alvo (o 200º pregão, 798 amostras), para que a comparação entre janelas meça a janela e não a quantidade de dados; na execução final, a janela escolhida usa todos os dias que alcança (878 amostras). Refazer o estudo com 5 sementes não mudaria a conclusão: as primeiras colocadas diferem em 0,0002 a 0,0025 de RMSE, abaixo do desvio entre sementes (0,0015 a 0,0044).
+Antes de comparar os modelos, foi escolhida a GRU que vai dentro de todos. A grade cruzou 2 entradas, 6 janelas, 9 arquiteturas e 3 sementes, o que deu 324 treinos. A escolha foi feita só na validação, com o mesmo protocolo da comparação final e sem tocar no teste.
 
-Diz com franqueza o limite da escolha (L-07): ela ganha do ingênuo por só 3,4 % e fica dentro do ruído entre sementes, então é "a de menor erro", não "a claramente melhor". E explica o que "a mesma GRU" significa nos outros modelos: mesma classe e configuração, com entrada, comprimento de sequência e número de instâncias definidos por cada artigo.
+- **Tabela:** RMSE de validação das 9 arquiteturas na entrada e na janela escolhidas, mais o ingênuo. É a tabela do slide 7.
+- **Resultado:** a escolhida foi OHLCV, janela de 120 dias e 1 camada de 128 unidades, com RMSE de validação de 0,688 contra 0,712 do ingênuo. É só 3,4 % melhor, dentro do ruído entre sementes, e a grade inteira fica praticamente empatada. A acurácia de direção ficou em torno de 0,66 em todas, igual à do ingênuo. Este ponto prepara o §5.
 
-- **Insumos:** prontos (`resultados-2b.md`; guia, Etapa 2 e L-07; `condicoes-do-estudo.md` §3).
+- **Fonte:** slide 7 e as notas dele. Os números estão em `resultados-2b.md`.
 
-### 4.4. Modelos
+## 4. Comparação entre os 5 modelos
 
-Um parágrafo por modelo, com um diagrama de blocos cada. **GRU:** bloco + camada linear, prevendo a variação relativa. **FinGAT repo:** o código dos autores com só os ajustes que a comparação exige (bloco GRU comum, GAT sem PyTorch Geometric, universo da B3). **Custom FinGAT:** o texto do artigo (GRU atentiva de curto prazo, GAT por semana, GRUs atentivas de longo prazo, max-pooling e GAT entre setores, perda de ranking por diferença).
+Os resultados no teste: 125 dias, de 19/05 a 13/11/2026, com 5 sementes por modelo.
 
-Para o HDFM, a cadeia CEEMDAN → entropia amostral → K-means (K = 3) → VMD (10 modos) → 12 GRUs → soma, com as duas normalizações (A, a leitura literal da Eq. 20; B, por diferença) e as duas decomposições (causal, a oficial; série inteira, a do artigo). Inclui o que foi preciso decidir porque o artigo não diz (resíduo da VMD, parâmetros das bibliotecas).
+- **Tabela:** a do slide 8. As linhas são os 5 modelos e o ingênuo, e as colunas são RMSE, MAE, MAPE, R² e direção com o intervalo de Wilson de 95 %.
+- **Leitura**, um parágrafo:
+  - a GRU fica colada no ingênuo, um pouco pior (RMSE de 1,045 contra 1,031);
+  - o HDFM B fica um pouco pior que a GRU (1,298), e o A bem pior (2,747), como a faixa de preços do §2.3 fazia esperar;
+  - os dois FinGAT dão exatamente a acurácia de direção do ingênuo (0,536), com desvio zero entre sementes, o que já indica um problema;
+  - os intervalos de Wilson de todos se sobrepõem e incluem 50 %.
 
-- **Insumos:** texto pronto (`condicoes-do-estudo.md` §1 e §3; `terceiros/fingat_original/ORIGEM.md`). **Faltam os diagramas** dos quatro tipos de modelo.
+- **Fonte:** slide 8 e as notas dele. Os números estão em `resultados-7.md` §5.1.
 
-### 4.5. Implementação e reprodutibilidade
+## 5. Um passo para trás: tentar melhorar a GRU
 
-Ambiente (Python, PyTorch 2.14 com CUDA, Windows 11, RTX 3060 Ti, 16 GB), dependências das decomposições e o que garante a reprodução: snapshot com hash, semente gravada, configuração completa em cada execução, checkpoint com retomada testada, previsões gravadas e métricas recalculáveis, testes de fumaça (vazamento temporal, máscara do grafo, retomada).
+### 5.1. O problema
 
-Um parágrafo sobre o código de terceiros: a origem do FinGAT (repositório e commit), a ausência de licença, as 15 modificações e onde estão listadas.
+Nenhum modelo aprendeu mais que o ingênuo:
 
-- **Insumos:** prontos (guia §2 e §6.4; `ORIGEM.md`; `testes/`).
+- **FinGAT:** os dois colapsaram. A probabilidade de alta fica em torno de 0,51 todo dia, então eles dizem "alta" sempre, e a acurácia é só a fração de dias de alta do período.
+- **GRU:** treino e validação ficam planos desde a terceira época, no nível de prever variação zero. A época escolhida pela validação é só uma oscilação de ruído.
 
-## 5. Resultados
+Uma frase diz que a implementação da validação foi conferida e não é a causa. A pergunta seguinte foi: a GRU não aprende por falta de treino ou por falta de dados?
 
-### 5.1. Comparação principal
+- **Fonte:** slide 9 e as notas dele.
 
-A tabela central: uma linha por modelo (GRU, FinGAT repo, Custom FinGAT, HDFM A causal, HDFM B causal) e a referência ingênua; colunas RMSE, MAE, MAPE, R² e acurácia de direção com o intervalo de Wilson, todas como média ± desvio de 5 sementes no teste. Um gráfico de previsto contra real no período de teste para a GRU e os dois melhores modelos.
+### 5.2. Mais treino: 1.000 épocas e três taxas de aprendizado
 
-O texto lê a tabela contra a GRU, não só contra o ingênuo: o que cada extra acrescentou ao mesmo bloco, e se a diferença é maior que a variação entre sementes e que o intervalo da direção.
+Com lr 0,001, a rede finalmente aprende o treino, até decorá-lo, e a validação faz a curva em U. O melhor ponto continua antes da época 100, no mesmo nível de antes. Com lr 0,01 e 0,1, o treino fica instável. Conclusão: o problema não é a taxa de aprendizado nem o número de épocas.
 
-- **Insumos:** **Etapa 7** (execuções e o script da tabela final).
+- **Figura:** a perda por época com lr 0,001 (`figuras/slide_perda_gru_otimizacao.png`). Entra um placeholder genérico, e você troca pela imagem da máquina do estudo.
+- **Fonte:** slide 10, à esquerda.
 
-### 5.2. O vazamento da decomposição no HDFM
+### 5.3. Mais dados: 66 ações no treino
 
-Compara a HDFM B com decomposição da série inteira (como o artigo aparenta) e com a causal, no mesmo protocolo. A diferença entre as duas é a medida de quanto o vazamento infla o resultado; na validação rápida, a primeira bateu o ingênuo com folga (RMSE 0,44 contra 0,71) e a causal não (0,75).
+O treino passou a juntar 66 ações da B3, 66 vezes mais amostras, com a época escolhida pela validação da PETR4. A rede não consegue nem ficar abaixo do nível de prever variação zero no treino. Na PETR4, o RMSE de validação fica praticamente igual: 0,681, contra 0,686 antes. Conclusão: o problema não é falta de dados.
 
-Inclui um exemplo visual de por que vaza: o valor de uma subsérie num dia muda quando a série ganha dias depois dele. É a seção que justifica a correção do estudo e a principal contribuição crítica do relatório.
+- **Figura:** a perda por época com 66 ações (`figuras/slide_perda_gru_mais_dados.png`). Também entra como placeholder, para trocar depois.
+- **Fonte:** slide 10, à direita.
 
-- **Insumos:** **Etapa 7** (B inteira e B causal com 5 sementes). **Falta a figura** do vazamento (a mesma subsérie decomposta até `t` e até o fim).
+## 6. Conclusão
 
-### 5.3. Código dos autores contra texto do artigo (FinGAT)
+Responde à pergunta do título: no mesmo protocolo, nem o FinGAT nem o HDFM melhoram a GRU, e nenhum deles supera o ingênuo.
 
-Compara o FinGAT repo e o Custom FinGAT em direção, na PETR4 e nas 48 ações (a ACC do artigo), e lista as diferenças entre o código e o texto (perda, GRU de longo prazo, onde entra a GAT, pooling, taxa de aprendizado). O ponto: o "FinGAT" que se avalia depende de qual das duas fontes se toma.
+As duas tentativas apontam a causa. Com 120 dias de preço e volume como entrada, não há sinal útil para o retorno do dia seguinte: ou falta informação na entrada, ou o alvo é praticamente imprevisível.
 
-- **Insumos:** **Etapa 7**; a lista de diferenças está pronta (`ORIGEM.md`; guia, Etapa 3).
+Trabalhos futuros: entradas externas (petróleo, câmbio, Ibovespa, notícias) e alvos de prazo mais longo.
 
-### 5.4. Normalização e faixa de preços
+- **Fonte:** notas dos slides 9 e 10.
 
-Mostra a falha da normalização A do HDFM (min-max por subsérie, a leitura literal): a subsérie de tendência no teste passa de tudo o que o treino viu, e a rede não extrapola. Liga o resultado à decisão D-20 da GRU, que resolve o mesmo problema na entrada.
+## Declaração do uso de IA
 
-- **Insumos:** **Etapa 7**; a figura das subséries existe (`execucoes/hdfm_conferencia.png`), falta marcar nela a faixa do treino.
+Seção sem número, exigida pelo template. O texto do `latex/main.tex` não serve aqui, porque diz que a IA não foi usada para gerar ou analisar dados nem para produzir resultados.
 
-### 5.5. Custo computacional
+**Rascunho**, para você revisar antes da entrega. Os trechos entre colchetes são os que eu não tenho como confirmar:
 
-Tabela com parâmetros, tempo por época, tempo total, pico de memória e a época escolhida de cada modelo, mais o custo único da decomposição causal (1.129 decomposições, 13,7 min). Comenta o custo relativo ao ganho: uma época do FinGAT repo (44 s) custa mais de 1.000 vezes uma da GRU (0,035 s).
+> Este trabalho utilizou a ferramenta de inteligência artificial generativa Claude Code (Anthropic, [modelo]) como assistente, entre [mês] e novembro de 2026. A ferramenta foi usada em quatro frentes:
+>
+> 1. ler os artigos-fonte e manter o registro de rastreabilidade que associa cada afirmação da seleção dos artigos e da apresentação ao trecho do artigo de origem;
+> 2. escrever e revisar o código dos modelos, do treino, da avaliação e dos testes, a partir das decisões registradas no guia de implementação;
+> 3. conferir as execuções e a lógica de validação;
+> 4. montar os slides da apresentação e redigir a primeira versão deste relatório.
+>
+> As perguntas do estudo, a escolha dos artigos, as decisões de protocolo (dados, divisão, métricas e configurações) e a interpretação dos resultados foram definidas ou aprovadas pelo autor. O autor também [revisou o código e] revisou o texto, e conferiu os números nos arquivos gerados pelas execuções. Os resultados vêm da execução do código e não foram produzidos pela ferramenta. A responsabilidade pelo conteúdo é integralmente do autor.
 
-- **Insumos:** parcialmente prontos (guia §6.4); a época escolhida e o tempo total vêm da Etapa 7.
+## 7. Referências
 
-## 6. Discussão
+As seis do slide 11, geradas pelo biblatex a partir do `referencias.bib`:
 
-Interpreta os resultados à luz da pergunta do estudo: o que cada extra acrescenta a uma GRU fixa. Discute o que não se pode separar (os modelos dos artigos têm de 7 a 28 vezes mais parâmetros que a GRU; parte de um ganho pode ser tamanho), a direção perto do acaso (com 125 dias, o intervalo tem ± 8,6 pontos, e o ingênuo acerta 53,6 % só prevendo alta), e o peso do protocolo nos números publicados (vazamento, normalização, período de teste).
-
-Retoma o fio crítico do seminário: nenhum dos artigos demonstra ganho em direção, e o estudo confirma ou contesta isso no mesmo protocolo para todos.
-
-- **Insumos:** **Etapa 7**; o argumento está pronto (`selecao-artigos-seminario.md` §6; guia R-05, R-06, L-03).
-
-## 7. Limitações
-
-Lista consolidada: uma ação e um período de teste de 125 dias numa alta forte (L-04); a GRU escolhida sem vitória clara (L-07); a escolha de entrada só alcança a GRU (L-02); a GRU escolhida isolada, não dentro de cada modelo (L-03); FinGAT com código divergente do artigo (L-08) e universo com viés de sobrevivência (L-09); comparação desigual por construção (L-06); dois artigos em vez de três (L-05).
-
-Um parágrafo com os desvios dos artigos que podem mudar o resultado (janela 120 em todos, GRU de 1 × 128 em todos, parâmetros de decomposição da biblioteca, normalizações), apontando para o apêndice com a lista completa.
-
-- **Insumos:** prontos (guia §6.3; `condicoes-do-estudo.md` §10).
-
-## 8. Conclusão e trabalhos futuros
-
-Responde em poucas frases à pergunta do título com os números da Etapa 7 e resume as contribuições de método (protocolo comum, decomposição causal, leitura dupla do FinGAT).
-
-Trabalhos futuros: avaliação em vários períodos (`TimeSeriesSplit`) e com mais anos de dados; outras ações como alvo; o TEGRU com uma fonte de notícias em português; e o que leva para a dissertação.
-
-- **Insumos:** **Etapa 7**; trabalhos futuros prontos (`condicoes-do-estudo.md` §2.2; guia, Etapa 5).
-
-## Referências
-
-Os três artigos do seminário (Cho et al., 2014; Hsu et al., 2023; Li et al., 2024) e o TEGRU (Haryono et al., 2023), citado para justificar a exclusão; Wilson (1927) e Brown, Cai e DasGupta (2001); as referências da normalização por janela (D-20); e as fontes primárias dos componentes e das bibliotecas usadas.
-
-- **Insumos:** parcialmente prontos; a lista do que falta está no fim.
-
-## Apêndices
-
-- **A. Hiperparâmetros completos** por modelo, com a origem de cada valor (`condicoes-do-estudo.md` §3).
-- **B. Desvios dos artigos** e as decisões que os autorizaram (`condicoes-do-estudo.md` §10; guia §6.1).
-- **C. Resultados por semente** de cada configuração (Etapa 7).
-- **D. O estudo da GRU:** a grade completa e os efeitos marginais (`resultados-2b.md`).
-- **E. Modificações no código do FinGAT** (`terceiros/fingat_original/ORIGEM.md`).
+- Brown, Cai e DasGupta (2001)
+- Cho et al. (2014)
+- Haryono et al. (2023)
+- Hsu et al. (2023)
+- Li et al. (2024)
+- Wilson (1927)
 
 ---
 
-## O que falta para escrever
+## O que fica de fora
 
-| Item                                                     | Para que seção     | Quando                          |
-| -------------------------------------------------------- | ------------------ | ------------------------------- |
-| Execuções da Etapa 7 (6 configurações × 5 sementes)      | §5, §6, §8, Resumo | Etapa 7                          |
-| Script da tabela final: média ± desvio, intervalo de Wilson, ingênuo, tabela por semente | §5, Apêndice C | Etapa 7 (já previsto no guia) |
-| Figuras: previsto × real no teste; vazamento da decomposição; subséries com a faixa do treino; efeitos marginais da Etapa 2 | §4.3, §5 | Etapa 7 (script de figuras) |
-| Diagramas de blocos dos 4 tipos de modelo                | §4.4               | pode ser feito já               |
-| **Formato do relatório pedido no enunciado** (template, limite de páginas, idioma) | todas | **a confirmar com o autor**: não está nos documentos do projeto |
-| Referências da normalização por janela (D-20): escolher entre Jiang et al. (2017), Zeng et al. (2023), Passalis et al. (2020), Salinas et al. (2020) | §2, §4.1 | escrita |
-| Referências primárias, a conferir: GAT (Veličković et al., 2018); CEEMDAN (Torres et al., 2011); VMD (Dragomiretskiy e Zosso, 2014); entropia amostral (Richman e Moorman, 2000); Adam (Kingma e Ba, 2015); `EMD-signal` e `vmdpy`; FinTSB (`artigos/hu_fintsb_2025.pdf`) | §2, §3, §4 | escrita |
+Os pontos abaixo foram analisados, mas não entraram na apresentação. Os documentos do repositório continuam a registrá-los.
+
+| Assunto                                                                                     | Onde está                                            |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Fundamentação teórica: portas da GRU, GAT, CEEMDAN, VMD, entropia amostral                  | guia, Etapas 3 e 4                                   |
+| Detalhes do protocolo: alvos alinhados entre janelas (D-17), normalização por janela (D-20) | `condicoes-do-estudo.md`, guia §6.1                  |
+| Vazamento da decomposição da série inteira no HDFM                                          | `resultados-7.md` §5.2                               |
+| FinGAT nas 48 ações (a ACC do artigo)                                                       | `resultados-7.md` §5.3                               |
+| Custo computacional: tempo por época, VRAM, época escolhida                                 | `resultados-7.md` §5.5                               |
+| Figuras do relatório antigo: previsto × real, vazamento, faixa do treino, estudo da GRU     | `projeto/figuras.py`                                 |
+| Lista de limitações (L-NN), desvios dos artigos e as 15 modificações no código do FinGAT    | guia §6.3, `condicoes-do-estudo.md` §10, `ORIGEM.md` |
+| Verificação detalhada da validação                                                          | `validacao.md`                                       |
+| Apêndices: hiperparâmetros, resultados por semente, grade completa da GRU                   | `condicoes-do-estudo.md` §3, `resultados-2b.md`      |
