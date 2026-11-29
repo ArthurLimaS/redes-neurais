@@ -217,3 +217,20 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+
+# LaTeX
+*.pdf
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+*.png:Zone.Identifier
+
+# Template de referência local (não versionado)
+latex/
