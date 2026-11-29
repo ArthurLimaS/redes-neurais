@@ -18,6 +18,7 @@ Uso da conferência da decomposição (entropias, cotovelo, reconstrução, figu
 
 import hashlib
 import json
+import multiprocessing as mp
 import os
 import sys
 import time
@@ -144,7 +145,14 @@ def decomposicoes(
         }
     fins = range(primeiro - 1, len(serie))
     tarefas = [(serie[: t + 1], p, pasta) for t in fins]
-    with ProcessPoolExecutor(max_workers=os.cpu_count()) as ex:
+    # fork herdaria o OpenMP já usado pelo torch e o K-means travaria no filho; o
+    # forkserver (só Unix) parte de um processo limpo, com este módulo já importado.
+    if "forkserver" in mp.get_all_start_methods():
+        ctx = mp.get_context("forkserver")
+        ctx.set_forkserver_preload([__name__])
+    else:
+        ctx = mp.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=os.cpu_count(), mp_context=ctx) as ex:
         ds = dict(zip(fins, ex.map(_trabalho, tarefas, chunksize=4), strict=True))
     return ds.__getitem__, {
         "decomposicoes": len(ds),
