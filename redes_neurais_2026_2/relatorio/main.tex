@@ -1,0 +1,460 @@
+% ===========================================================================
+%  Relatório do projeto de Redes Neurais (PPGIA/UFRPE, 2026.2)
+%
+%  Segue o fluxo da apresentação; a estrutura e as fontes de cada seção estão
+%  em ../layout-relatorio.md. Preâmbulo copiado do template da disciplina
+%  (latex/main.tex), sem mudança.
+%
+%  Compilação:  latexmk -pdf main.tex
+% ===========================================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------------------------------------------------------------------------
+% Codificação e idioma
+% ---------------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{csquotes}
+
+% O HTML usa a fonte "Times". mathptmx (pacote psnfss) fornece o clone Times
+% em texto e matemática e está presente em qualquer instalação do TeX Live.
+\usepackage{mathptmx}
+
+% ---------------------------------------------------------------------------
+% Página
+% O HTML não tem regra @page. A área de texto vem de
+%   .c48 { max-width:451.4pt; padding:72pt 72pt 72pt 72pt }
+% e 451,4 + 2 x 72 = 595,4pt é exatamente a largura de uma folha A4 (595,3pt).
+% Adotamos, portanto, A4 com margens de 72pt = 2,54cm em todos os lados.
+% ---------------------------------------------------------------------------
+\usepackage[a4paper,margin=2.54cm]{geometry}
+
+% ---------------------------------------------------------------------------
+% Parágrafos
+% No HTML todo texto é justificado, sem recuo de primeira linha (não há
+% text-indent) e com 6pt de espaço entre parágrafos (.c30/.c45: padding-top:6pt).
+% ---------------------------------------------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ---------------------------------------------------------------------------
+% Títulos de seção
+% Seção    = Times 13pt negrito, 12pt de espaço acima (HTML: .c22/.c46 em .c43)
+% Subseção = Times 12pt negrito, 12pt de espaço acima (HTML: .c31/.c7/.c40)
+% O ponto depois do número reproduz "1. Introdução"; o \ref continua devolvendo
+% apenas o número ("Seção 7.1"), como no texto original.
+% ---------------------------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\bfseries\fontsize{13pt}{15pt}\selectfont}%
+  {\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titleformat{\subsection}{\normalfont\bfseries\fontsize{12pt}{14pt}\selectfont}%
+  {\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+
+% ---------------------------------------------------------------------------
+% Legendas de figuras e tabelas
+% HTML: legendas em Times 10pt (footnotesize em documento de 12pt), em negrito
+% e terminando com ponto ("Figura 1. ...").
+% ---------------------------------------------------------------------------
+\usepackage{caption}
+\captionsetup{font={footnotesize,bf},labelsep=period,skip=6pt}
+
+% ---------------------------------------------------------------------------
+% Figuras, texto riscado, links
+% ---------------------------------------------------------------------------
+\usepackage{graphicx}
+\usepackage[normalem]{ulem}  % \sout{: trecho riscado que existe no texto original
+\usepackage{xcolor}
+\definecolor{corlink}{HTML}{1155CC}  % azul dos links no HTML (.c39)
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=corlink]{hyperref}
+\urlstyle{same}  % links em Times, como no HTML (e não em fonte monoespaçada)
+
+% ---------------------------------------------------------------------------
+% Blocos recuados (resumo/abstract e o aviso em itálico da seção 2.1)
+% ---------------------------------------------------------------------------
+\usepackage{changepage}  % adjustwidth
+
+% ---------------------------------------------------------------------------
+% Listas
+% O HTML recua o 1º nível em 36pt e o 2º em 72pt (.c42/.c50) e usa ◦ nos
+% subitens; o marcador padrão do 2º nível no LaTeX é um travessão.
+% ---------------------------------------------------------------------------
+\setlength{\leftmargini}{36pt}
+\setlength{\leftmarginii}{36pt}
+\renewcommand{\labelitemii}{\textopenbullet}
+
+% ---------------------------------------------------------------------------
+% Tabelas
+% O HTML usa colunas de 72,8pt (Modelo) e 58,7pt (demais), com 2pt de
+% preenchimento interno. Mantivemos a mesma largura total (~15cm) e o mesmo
+% preenchimento, redistribuindo as colunas para que nenhuma palavra transborde
+% (ver README.md). L = alinhada à esquerda, C = centralizada.
+% ---------------------------------------------------------------------------
+\usepackage{array}
+\setlength{\tabcolsep}{2pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ---------------------------------------------------------------------------
+% Bibliografia
+% As referências vêm de referencias.bib (biblatex + biber, estilo autor-data) e
+% são impressas na seção "Referências" por \printbibliography. Cite no texto com
+% \cite{chave}, \parencite{chave} ou \textcite{chave}; só as obras citadas
+% aparecem na lista.
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{referencias.bib}
+% Formato das citações: SOBRENOME em maiúsculas e vírgula antes do ano
+% -> (ANGHINONI et al., 2019) / ANGHINONI et al. (2019).
+\renewcommand*{\mkbibnamefamily}[1]{\MakeUppercase{#1}}
+\DeclareDelimFormat{nameyeardelim}{\addcomma\space}
+%
+% Não há equações no template; se precisar, descomente:
+% \usepackage{amsmath}
+
+% Única mudança no preâmbulo do template: há dois autores Li (Yi Li e Cheng-Te Li),
+% e o biblatex poria as iniciais nas citações para distingui-los.
+\ExecuteBibliographyOptions{uniquename=false}
+
+\begin{document}
+
+% ---------------------------------------------------------------------------
+% Identificação
+% ---------------------------------------------------------------------------
+\begin{center}
+  {\fontsize{16pt}{19pt}\selectfont\bfseries
+   GRU, FinGAT e HDFM na previsão da PETR4:\\
+   a arquitetura dos artigos melhora uma GRU básica?}\\[12pt]
+  {\bfseries Arthur Lima Silva\textsuperscript{1}}\\[12pt]
+  {\textsuperscript{1}Departamento de Estatística e Informática – Universidade Federal
+   Rural de Pernambuco (UFRPE) – Pernambuco – Brazil}\\[6pt]
+  {\footnotesize\texttt{arthur.limas@ufrpe.br}}
+\end{center}
+
+% ---------------------------------------------------------------------------
+% Resumo e abstract
+% ---------------------------------------------------------------------------
+\begin{adjustwidth}{0.8cm}{0.8cm}
+\itshape
+\textbf{Resumo.} Artigos recentes de previsão de ações propõem arquiteturas
+customizadas em volta de redes recorrentes e relatam ganhos sobre elas. Este
+trabalho pergunta quanto dessas arquiteturas se paga quando todo o resto é
+igual. Dois artigos foram reimplementados sobre a mesma GRU: o FinGAT, que junta
+as ações num grafo por setor, e o HDFM, que decompõe o preço em subséries e
+prevê cada uma com uma GRU. O código publicado do FinGAT diverge do artigo, e a
+normalização do HDFM falha na PETR4; por isso, cada um entrou em duas versões,
+num total de cinco modelos. Um terceiro artigo, o TEGRU, ficou de fora por
+depender de notícias que não existem para a PETR4. A GRU de base foi escolhida
+numa grade de 108 combinações, avaliada só no conjunto de validação. Todos os modelos usaram
+os mesmos 1.248 pregões da PETR4, a mesma divisão por data, cinco sementes e a
+mesma régua: a referência ingênua, que repete o último fechamento. No teste,
+nenhum modelo superou o ingênuo. A GRU teve RMSE de 1,045 contra 1,031 do
+ingênuo, os dois HDFM ficaram acima disso e os dois FinGAT passaram a prever
+alta todos os dias.
+\end{adjustwidth}
+
+% ---------------------------------------------------------------------------
+% 1. Ideia central
+% ---------------------------------------------------------------------------
+\section{Ideia Central}\label{sec:ideia}
+
+Os artigos de previsão de ações com redes neurais costumam propor uma
+arquitetura customizada em volta de uma rede recorrente e relatar ganhos sobre
+ela. Cada artigo, porém, usa os próprios dados, a própria divisão e a própria
+configuração de rede, e fica difícil saber de onde vem o ganho. A pergunta deste
+trabalho é: \textbf{o que as arquiteturas dos artigos acrescentam a uma GRU básica
+\parencite{cho2014learning}?} Para isolar o efeito da arquitetura, todo o resto
+foi travado:
+
+\begin{itemize}
+  \item \textbf{A mesma GRU em todos:} todos os modelos usam o mesmo bloco GRU,
+    de 1 camada com 128 unidades. Muda só o que cada artigo põe em volta dele.
+  \item \textbf{Os mesmos dados:} a PETR4 diária, com 1.248 pregões de 16/11/2021
+    a 13/11/2026. A divisão é por data, com 80\,\% para treino, 10\,\% para
+    validação e 10\,\% para teste, e a janela de entrada é de 120 dias.
+  \item \textbf{A mesma régua:} 5 sementes por modelo e até 100 épocas, com a
+    época escolhida pela validação. Todos são comparados com a referência
+    ingênua ``amanhã = hoje'', que repete o último fechamento.
+\end{itemize}
+
+Assim, a diferença entre um modelo e a GRU sozinha mede o que a arquitetura do
+artigo acrescenta, e a comparação com o ingênuo mede se algum deles aprendeu
+algo além de repetir o último preço.
+
+% ---------------------------------------------------------------------------
+% 2. Modelos utilizados
+% ---------------------------------------------------------------------------
+\section{Modelos Utilizados}\label{sec:modelos}
+
+\subsection{Visão Geral}\label{sec:visao-geral}
+
+Os cinco modelos vêm de dois artigos e usam a GRU como base
+(Tabela~\ref{tab:modelos}). O FinGAT \parencite{hsu_fingat_2023} junta as ações
+num grafo por setor e aprende em duas escalas, semana e setor. O HDFM
+\parencite{li_accurate_2024} decompõe o preço em subséries de frequências
+diferentes e prevê cada uma com uma GRU. Cada artigo aparece em duas versões,
+explicadas nas Seções~\ref{sec:fingat} e~\ref{sec:hdfm}. Um terceiro artigo, o
+TEGRU \parencite{haryono_transformer-gated_2023}, ficou de fora, pelo motivo da
+Seção~\ref{sec:tegru}.
+
+\begin{table}[htbp]
+  \caption{Os cinco modelos, o artigo de origem de cada um e o que cada um
+    acrescenta à GRU.}
+  \label{tab:modelos}
+  \begin{tabular}{|L{4.0cm}|L{3.3cm}|L{5.7cm}|C{2.2cm}|}
+    \hline
+    \textbf{Modelo} & \textbf{Artigo} & \textbf{O que acrescenta à GRU} &
+      \textbf{Parâmetros} \\ \hline
+    GRU & \textcite{cho2014learning} & nada: é a base & 51.969 \\ \hline
+    FinGAT, código dos autores & \textcite{hsu_fingat_2023} & grafo de ações por
+      setor; hierarquia semana \textrightarrow{} setor & 1.457.620 \\ \hline
+    FinGAT, texto do artigo & \textcite{hsu_fingat_2023} & a mesma ideia, como o
+      artigo descreve & 369.666 \\ \hline
+    HDFM A (min-max) & \textcite{li_accurate_2024} & decompõe o preço em 12
+      subséries, com uma GRU por subsérie & 605.196 \\ \hline
+    HDFM B (diferença) & \textcite{li_accurate_2024} & o mesmo, com outra
+      normalização & 605.196 \\ \hline
+  \end{tabular}
+\end{table}
+
+A GRU e o HDFM preveem o preço do dia seguinte. O FinGAT prevê alta ou baixa de
+48 ações da B3 e, por isso, entra na comparação só pela direção da PETR4.
+
+\subsection{Por que Duas Versões do FinGAT}\label{sec:fingat}
+
+Ao reproduzir o FinGAT, verificou-se que o código publicado pelos autores não é
+o modelo descrito no artigo. Os dois divergem em pontos que mudam o resultado
+(Tabela~\ref{tab:fingat}): a perda, o bloco de longo prazo, a taxa de
+aprendizado, o tamanho do passo de treino e a atenção no grafo.
+
+\begin{table}[htbp]
+  \caption{Diferenças entre o código dos autores e o texto do artigo do FinGAT.}
+  \label{tab:fingat}
+  \begin{tabular}{|L{3.6cm}|L{5.9cm}|L{5.9cm}|}
+    \hline
+    \textbf{Ponto} & \textbf{Código dos autores} & \textbf{Texto do artigo} \\ \hline
+    Perda & MAE + BCE + ranking & ranking + BCE (delta = 0,01) + L2 \\ \hline
+    Longo prazo & só atenção sobre as semanas & GRU com atenção \\ \hline
+    Taxa de aprendizado & 0,05 (fora da busca do artigo) & 0,001 \\ \hline
+    Passo de treino & 1 dia por passo & lote de 128 dias \\ \hline
+    Atenção no grafo & a ação atende a si mesma & só às outras ações \\ \hline
+  \end{tabular}
+\end{table}
+
+Como não dá para saber qual das duas os autores usaram nos resultados, as duas
+leituras viraram modelos. Elas têm três ajustes em comum. O universo é de 48
+ações da B3 (8 setores com 6 ações cada), no lugar das ações de Taiwan e dos
+EUA. A GAT foi escrita à mão, no lugar do PyTorch Geometric. E a padronização é
+feita só com os dados do treino, porque o código original usa a série inteira, o
+que vaza o teste.
+
+\subsection{Por que Duas Versões do HDFM}\label{sec:hdfm}
+
+O HDFM decompõe o preço com CEEMDAN, entropia amostral, K-means e VMD e gera 12
+subséries. Cada subsérie é prevista por uma GRU, e as previsões são somadas. O
+artigo normaliza cada subsérie por min-max (Eq.~20 de
+\textcite{li_accurate_2024}), e essa normalização falha na PETR4. Ajustado no
+treino, em que o preço vai de R\$~7,72 a cerca de R\$~32, o min-max não cobre a
+validação, que chega a cerca de R\$~47, nem o teste, que chega a R\$~59,68. A
+rede recebe valores que nunca viu, e uma GRU não extrapola o nível do preço. Por
+isso, o HDFM rodou em duas versões:
+
+\begin{itemize}
+  \item \textbf{A:} min-max, a leitura literal do artigo;
+  \item \textbf{B:} diferença por janela, a mesma ideia usada na GRU, adaptada
+    às subséries.
+\end{itemize}
+
+As duas usam a decomposição \emph{causal}: cada dia só vê o próprio passado.
+
+\subsection{Por que não o TEGRU}\label{sec:tegru}
+
+O terceiro artigo previsto era o TEGRU \parencite{haryono_transformer-gated_2023}.
+Ele combina um encoder Transformer com uma GRU, alimentados por um indicador de
+sentimento de notícias de ações indonésias, construído com IndoBERT e
+aprendizado ativo. A contribuição do artigo é esse indicador, e não há fonte de
+notícias para a PETR4. Sem ela, sobraria uma arquitetura genérica, quase sem
+hiperparâmetros informados, e a contribuição principal do artigo não seria
+avaliada. No lugar dele entraram as duas versões de FinGAT e de HDFM: 5 modelos
+de 2 artigos, em vez de 4 de 3. O TEGRU continua citado como fonte de duas
+métricas, a acurácia de direção para quem prevê preço e o AcMAPE.
+
+% ---------------------------------------------------------------------------
+% 3. Escolha da GRU principal
+% ---------------------------------------------------------------------------
+\section{Escolha da GRU Principal}\label{sec:gru}
+
+Antes de comparar os modelos, foi escolhida a GRU que vai dentro de todos eles.
+A grade cruzou 2 entradas (só o fechamento ou o OHLCV), 6 janelas (5, 15, 30, 60,
+120, 200) e 9 arquiteturas, num total de 108 combinações. Com 3 sementes cada, foram
+324 treinos. A escolha seguiu o mesmo protocolo da comparação final e foi feita só na
+validação, sem tocar no teste.
+
+A melhor combinação foi a entrada OHLCV, com janela de 120 dias e 1 camada de 128
+unidades. A Tabela~\ref{tab:gru} mostra as 9 arquiteturas nessa entrada e nessa
+janela. A escolhida teve RMSE de validação de 0,688, contra 0,712 do ingênuo:
+só 3,4\,\% melhor, dentro do ruído entre sementes, e a grade inteira ficou
+praticamente empatada. A acurácia de direção ficou em torno de 0,66 em todas as
+combinações, igual à do ingênuo. Esse ponto volta na Seção~\ref{sec:passo-atras}.
+
+\begin{table}[htbp]
+  \caption{RMSE de validação das 9 arquiteturas da GRU, com entrada OHLCV e janela
+    de 120 dias (média \textpm{} desvio-padrão de 3 sementes).}
+  \label{tab:gru}
+  \centering
+  \begin{tabular}{|L{5.5cm}|C{5.0cm}|}
+    \hline
+    \textbf{Arquitetura (camadas)} & \textbf{RMSE de validação (R\$)} \\ \hline
+    \textbf{f: 128 (escolhida)} & \textbf{0,6878 \textpm{} 0,0023} \\ \hline
+    g: 64 & 0,6942 \textpm{} 0,0026 \\ \hline
+    c: 128 \textrightarrow{} 64 & 0,6966 \textpm{} 0,0011 \\ \hline
+    h: 32 & 0,6988 \textpm{} 0,0031 \\ \hline
+    d: 64 \textrightarrow{} 32 & 0,7008 \textpm{} 0,0025 \\ \hline
+    e: 32 \textrightarrow{} 16 & 0,7014 \textpm{} 0,0014 \\ \hline
+    i: 16 & 0,7028 \textpm{} 0,0041 \\ \hline
+    b: 64 \textrightarrow{} 32 \textrightarrow{} 16 & 0,7066 \textpm{} 0,0019 \\ \hline
+    a: 128 \textrightarrow{} 64 \textrightarrow{} 32 & 0,7067 \textpm{} 0,0018 \\ \hline
+    Ingênuo (amanhã = hoje) & 0,7118 \\ \hline
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+% 4. Comparação entre os 5 modelos
+% ---------------------------------------------------------------------------
+\section{Comparação entre os Cinco Modelos}\label{sec:comparacao}
+
+A Tabela~\ref{tab:comparacao} mostra os resultados no teste, que não foi usado
+para escolher nada: 125 dias, de 19/05/2026 a 13/11/2026, com 5 sementes por
+modelo. Na direção, o intervalo de confiança de 95\,\% é o de Wilson
+\parencite{wilson_probable_1927,brown_interval_2001}.
+
+\begin{table}[htbp]
+  \caption{Resultados no teste (média de 5 sementes; no RMSE, média \textpm{}
+    desvio-padrão). O FinGAT não prevê preço e entra só na direção.}
+  \label{tab:comparacao}
+  \begin{tabular}{|L{3.9cm}|C{2.5cm}|C{1.5cm}|C{1.5cm}|C{1.3cm}|C{4.2cm}|}
+    \hline
+    \textbf{Modelo} & \textbf{RMSE (R\$)} & \textbf{MAE (R\$)} &
+      \textbf{MAPE (\%)} & \textbf{R²} & \textbf{Direção [IC 95\,\%]} \\ \hline
+    GRU & 1,045 \textpm{} 0,016 & 0,725 & 1,59 & 0,972 & 0,475 [0,390; 0,562] \\ \hline
+    HDFM A (min-max) & 2,747 \textpm{} 0,221 & 2,210 & 4,67 & 0,802 &
+      0,469 [0,384; 0,556] \\ \hline
+    HDFM B (diferença) & 1,298 \textpm{} 0,032 & 1,025 & 2,28 & 0,956 &
+      0,454 [0,370; 0,542] \\ \hline
+    FinGAT, texto do artigo & -- & -- & -- & -- & 0,536 [0,449; 0,621] \\ \hline
+    FinGAT, código dos autores & -- & -- & -- & -- & 0,536 [0,449; 0,621] \\ \hline
+    Ingênuo (amanhã = hoje) & 1,031 & 0,715 & 1,56 & 0,972 &
+      0,536 [0,449; 0,621] \\ \hline
+  \end{tabular}
+\end{table}
+
+Nenhum modelo supera o ingênuo. A GRU fica colada nele, um pouco pior, com RMSE
+de 1,045 contra 1,031. O HDFM B fica um pouco pior que a GRU (1,298), e o HDFM A
+fica bem pior (2,747), como a faixa de preços da Seção~\ref{sec:hdfm} fazia
+esperar. Os dois FinGAT dão exatamente a acurácia de direção do ingênuo, 0,536,
+com desvio zero entre sementes, o que já indica um problema
+(Seção~\ref{sec:problema}). Os intervalos de Wilson de todos os modelos se
+sobrepõem e incluem 50\,\%.
+
+% ---------------------------------------------------------------------------
+% 5. Um passo para trás
+% ---------------------------------------------------------------------------
+\section{Um Passo para Trás: Tentar Melhorar a GRU}\label{sec:passo-atras}
+
+\subsection{O Problema}\label{sec:problema}
+
+Nenhum modelo aprendeu mais que o ingênuo. Os dois FinGAT colapsaram: a
+probabilidade de alta fica em torno de 0,51 todos os dias, então eles preveem
+``alta'' sempre, e a acurácia é só a fração de dias de alta do período. Na GRU,
+as curvas de perda mostram treino e validação planos desde a terceira época, no
+mesmo nível de prever variação zero. A rede não aprende, e a época escolhida
+pela validação é só uma oscilação de ruído.
+
+A pergunta seguinte foi: a GRU não aprende por falta de treino ou por falta de
+dados? As duas tentativas abaixo usaram só a validação.
+
+\subsection{Mais Treino: 1.000 Épocas e Três Taxas de Aprendizado}%
+  \label{sec:mais-treino}
+
+A primeira tentativa treinou a GRU por 1.000 épocas, com taxas de aprendizado
+(lr) de 0,001, 0,01 e 0,1. Com lr 0,001, a rede finalmente aprende o treino, até
+decorá-lo, e a validação faz a curva em U clássica
+(Figura~\ref{fig:mais-treino}). O melhor ponto da validação continua antes da
+época 100, no mesmo nível de antes. Com lr 0,01 e 0,1, o treino fica instável.
+Portanto, o problema não é a taxa de aprendizado nem o número de épocas.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=14cm]{figuras/slide_perda_gru_otimizacao.png}
+  \caption{Perda por época da GRU com lr 0,001 em 1.000 épocas: o treino cai
+    até decorar os dados, e a validação sobe depois do mínimo, que fica antes da
+    época 100. \normalfont Fonte: o autor.}
+  \label{fig:mais-treino}
+\end{figure}
+
+\subsection{Mais Dados: 66 Ações no Treino}\label{sec:mais-dados}
+
+A segunda tentativa treinou a GRU com 66 ações da B3, o que dá 66 vezes mais
+amostras, e escolheu a época pela validação da PETR4. A rede não consegue nem
+ficar abaixo do nível de prever variação zero no treino
+(Figura~\ref{fig:mais-dados}). Na PETR4, o RMSE de validação ficou praticamente
+igual: 0,681, contra 0,686 antes. Portanto, o problema não é falta de dados.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=14cm]{figuras/slide_perda_gru_mais_dados.png}
+  \caption{Perda por época da GRU treinada com 66 ações em 1.000 épocas: o
+    treino fica no nível de prever variação zero, e a validação da PETR4 oscila
+    em torno dele. \normalfont Fonte: o autor.}
+  \label{fig:mais-dados}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+% 6. Conclusão
+% ---------------------------------------------------------------------------
+\section{Conclusão}\label{sec:conclusao}
+
+A pergunta do título tem resposta negativa neste estudo: com a mesma GRU, os
+mesmos dados e o mesmo protocolo, nem o FinGAT nem o HDFM melhoram a GRU, e
+nenhum dos cinco modelos supera a referência ingênua no teste.
+
+As duas tentativas da Seção~\ref{sec:passo-atras} apontam a causa. Mais épocas e
+outras taxas de aprendizado só levaram a rede a decorar o treino, e 66 vezes mais
+dados não mudaram o resultado na PETR4. Com 120 dias de preço e volume como
+entrada, não há sinal útil para o retorno do dia seguinte: ou falta informação
+na entrada, ou o alvo é praticamente imprevisível.
+
+Como trabalhos futuros, ficam duas direções: acrescentar entradas externas, como
+o preço do petróleo, o câmbio, o Ibovespa e notícias; e trocar o alvo do dia
+seguinte por alvos de prazo mais longo.
+
+% ---------------------------------------------------------------------------
+% Declaração do uso de IA (sem número, como no template)
+% RASCUNHO: os trechos entre colchetes precisam ser confirmados pelo autor.
+% ---------------------------------------------------------------------------
+\section*{Declaração do uso de IA}
+
+Este trabalho utilizou a ferramenta de inteligência artificial generativa Claude
+Code (Anthropic, Opus 5.5) como assistente, entre outubro e novembro de 2026. A
+ferramenta foi usada em quatro frentes: (i) ler os artigos-fonte e manter o
+registro de rastreabilidade que associa cada afirmação da seleção dos artigos e
+da apresentação ao trecho do artigo de origem; (ii) escrever e revisar o código
+dos modelos, do treino, da avaliação e dos testes, a partir das decisões
+registradas no guia de implementação; (iii) conferir as execuções e a lógica de
+validação; e (iv) montar os slides da apresentação e redigir a primeira versão
+deste relatório. As perguntas do estudo, a escolha dos artigos, as decisões de
+protocolo (dados, divisão, métricas e configurações) e a interpretação dos
+resultados foram definidas ou aprovadas pelo autor. O autor também revisou o
+código e o texto, e conferiu os números nos arquivos gerados pelas
+execuções. Os resultados vêm da execução do código e não foram produzidos pela
+ferramenta. A responsabilidade pelo conteúdo é integralmente do autor.
+
+% ---------------------------------------------------------------------------
+% Referências
+% ---------------------------------------------------------------------------
+\section*{Referências}
+
+\printbibliography[heading=none]
+
+\end{document}
